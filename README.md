@@ -859,7 +859,6 @@ await sock.sendMessage(jid, { sticker: { url: 'https://example.com/sticker.mp4' 
 // ⚠️ extractAudio requires the sticker to be a video — passing an image will throw
 // ⚠️ extractAudio: false is the same as not passing it — sticker sends without audio
 // ⚠️ If no audio is provided at all, sticker sends without audio silently
-// ⚠️ Audio attachment is not supported for sticker packs — only individual stickers
 ```
 
 </details>
@@ -2294,8 +2293,6 @@ await sock.sendMessage(jid, {
 <details>
 <summary><strong>Show sticker pack examples</strong></summary>
 
-> ⚠️ Sticker audio (`audio` / `audioMessage`) is not supported for sticker packs. It only works on individual sticker messages.
-
 Send a full sticker pack. Supports buffers, file paths, and URLs. Packs over 60 stickers are automatically batched with a 2-second delay between batches.
 
 ```javascript
@@ -2305,12 +2302,12 @@ await sock.sendMessage(jid, {
     name: 'My Stickers',
     publisher: 'zervonex',
     stickers: [
-      { data: buffer,                             emojis: ['😊'] },
-      { data: './sticker.png',                    emojis: ['😂'] },
-      { data: './sticker.webp',                   emojis: ['🎉'] },
-      { data: './sticker.gif',                    emojis: ['✨'], isAnimated: true },
-      { data: './sticker.webm',                   emojis: ['🎬'], isAnimated: true },
-      { data: 'https://example.com/sticker.jpg',  emojis: ['❤️'] },
+      { data: buffer,                            emojis: ['😊'] },
+      { data: './sticker.png',                   emojis: ['😂'] },
+      { data: './sticker.webp',                  emojis: ['🎉'] },
+      { data: './sticker.gif',                   emojis: ['✨'], isAnimated: true },
+      { data: './sticker.webm',                  emojis: ['🎬'], isAnimated: true },
+      { data: 'https://example.com/sticker.jpg', emojis: ['❤️'] },
       { data: buffer, type: StickerTypes.ROUNDED, emojis: ['🔥'] },
     ],
     cover: coverBuffer // optional — defaults to first sticker
@@ -2322,12 +2319,67 @@ await sock.stickerPackMessage(jid, {
   name: 'My Stickers',
   publisher: 'zervonex',
   stickers: [
-    { data: buffer, emojis: ['😊'] },
+    { data: buffer,          emojis: ['😊'] },
     { data: './sticker.png', emojis: ['😂'] }
   ],
   cover: coverBuffer
 }, { quoted: message })
 ```
+
+**Audio Stickers:**
+
+Each sticker in a pack can carry its own audio track. Audio is converted to Opus internally.
+
+```javascript
+// Explicit audio per sticker — buffer, file path, or URL
+await sock.sendMessage(jid, {
+  stickerPack: {
+    name: 'Audio Pack',
+    publisher: 'zervonex',
+    stickers: [
+      { data: './sticker1.webm', emojis: ['🎵'], audio: './sound1.mp3' },
+      { data: './sticker2.webm', emojis: ['🔥'], audio: 'https://example.com/audio.ogg' },
+      { data: './sticker3.webm', emojis: ['😂'], audio: audioBuffer },
+      { data: './sticker4.webm', emojis: ['😎'], stickerAudio: audioBuffer }, // alias for audio
+      { data: './sticker5.webp', emojis: ['👍'] },                            // no audio — sends normally
+    ]
+  }
+})
+
+// Auto-extract audio from each video sticker individually
+await sock.sendMessage(jid, {
+  stickerPack: {
+    name: 'Video Pack',
+    publisher: 'zervonex',
+    stickers: [
+      { data: './sticker1.mp4', emojis: ['🎬'], extractAudio: true },
+      { data: './sticker2.mp4', emojis: ['🎥'], extractAudio: true },
+      { data: './sticker3.mp4', emojis: ['🎞️'], extractAudio: true },
+      { data: './sticker4.mp4', emojis: ['📽️'], extractAudio: true },
+      { data: './sticker5.webp', emojis: ['😊'] },                   // image — no audio
+    ]
+  }
+})
+
+// Auto-extract audio from ALL video stickers in the pack at once
+await sock.sendMessage(jid, {
+  stickerPack: {
+    name: 'Full Video Pack',
+    publisher: 'zervonex',
+    extractAudio: true, // applies to every sticker that has no explicit audio/stickerAudio
+    stickers: [
+      { data: './sticker1.mp4', emojis: ['🎵'] },
+      { data: './sticker2.mp4', emojis: ['🔥'] },
+      { data: './sticker3.mp4', emojis: ['😂'] },
+      { data: './sticker4.mp4', emojis: ['🎬'] },
+      { data: './sticker5.webp', emojis: ['😊'] }, // image — skipped silently, sends without audio
+    ]
+  }
+})
+```
+
+> ⚠️ `extractAudio` requires the sticker input to be a video — passing an image sticker with `extractAudio: true` will fail silently and the sticker sends without audio.
+> ⚠️ Stickers with no audio field whatsoever send normally with no audio attached.
 
 **Premium Stickers:**
 
@@ -2352,6 +2404,20 @@ await sock.sendMessage(jid, { stickerPack: { premium: 1, stickers: [...] } })
 | `isAnimated` | boolean | `false` | Mark as animated (GIF/WebM inputs) |
 | `isLottie` | boolean | `false` | Mark as Lottie animated (TGS inputs) |
 | `accessibilityLabel` | string | `''` | Accessibility label |
+| `audio` | Buffer \| string | `undefined` | Audio for this sticker — buffer, file path, or URL. Converted to Opus internally |
+| `stickerAudio` | Buffer \| string | `undefined` | Alias for `audio` |
+| `extractAudio` | boolean | `false` | Auto-extract audio track from this video sticker |
+
+**Pack-level options:**
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `name` | string | `'ZervonexStickers'` | Pack display name |
+| `publisher` | string | `'Zervonex'` | Pack publisher name |
+| `cover` | Buffer \| string | first sticker | Cover image shown in sticker picker |
+| `packId` | string | auto-generated | Unique pack ID |
+| `premium` | number | `undefined` | Mark all stickers as premium |
+| `extractAudio` | boolean | `false` | Auto-extract audio from all video stickers that have no explicit audio |
 
 **Sticker types (`StickerTypes`):**
 

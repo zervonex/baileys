@@ -1761,6 +1761,7 @@ message ContextInfo {
     optional bool canRequestFeedback = 3;
     optional bool canBeReshared = 4;
     optional bool canReceiveMultiReact = 5;
+    optional bool canReceivePersonalizedQuickReplyEmojis = 6;
   }
   
   enum ForwardOrigin {
@@ -1805,6 +1806,7 @@ message ContextInfo {
     STREAMED_VIDEO_CHILD = 12;
     ORIGINAL_VIDEO_CHILD = 13;
     ORIGINAL_IMAGE_CHILD = 14;
+    STREAMED_HEVC_VIDEO_CHILD = 15;
   }
   message PartiallySelectedContent {
     optional string text = 1;
@@ -2448,6 +2450,7 @@ message HistorySync {
   repeated StickerMetadata favoriteStickers = 22;
   optional OmittedConversationMetadata omittedConversationMetadata = 25;
   optional string omittedConversationMetadataSnapshotId = 26;
+  optional bytes spieKey = 27;
   enum BotAIWaitListState {
     IN_WAITLIST = 0;
     AI_AVAILABLE = 1;
@@ -2567,6 +2570,7 @@ message InteractiveAnnotation {
     bool embeddedAction = 6;
     TapLinkAction tapAction = 7;
     StatusPixKey pixKey = 9;
+    Message.StickerMessage sticker = 10;
   }
   enum StatusLinkType {
     RASTERIZED_LINK_PREVIEW = 1;
@@ -2810,6 +2814,7 @@ message Message {
   optional VpcRequestMessage vpcRequestMessage = 139;
   optional VideoMessage instantVideoMessage = 140;
   optional PaymentDetailsMessage paymentDetailsMessage = 141;
+  optional FutureProofMessage audioStickerPackMessage = 142;
   message AlbumMessage {
     optional uint32 expectedImageCount = 2;
     optional uint32 expectedVideoCount = 3;
@@ -2867,6 +2872,7 @@ message Message {
     optional fixed32 backgroundArgb = 20;
     optional bool viewOnce = 21;
     optional string accessibilityLabel = 22;
+    optional string caption = 24;
   }
   
   message BCallMessage {
@@ -4184,6 +4190,7 @@ message Message {
     optional int64 endTime = 9;
     optional bool hideParticipantName = 10;
     optional bool allowAddOption = 11;
+    optional bool shuffleOptions = 12;
     message Option {
       optional string optionName = 1;
       optional string optionHash = 2;
@@ -4397,6 +4404,7 @@ message Message {
     enum WelcomeTrigger {
       CHAT_OPEN = 0;
       COMPANION_PAIRING = 1;
+      NON_META_AI_ACTIVATION = 2;
     }
   }
   
@@ -4445,6 +4453,7 @@ message Message {
     optional MessageKey requestMessageKey = 3;
     optional PaymentBackground background = 4;
     optional string transactionData = 5;
+    optional PaymentGift gift = 6;
   }
   
   message SenderKeyDistributionMessage {
@@ -4799,6 +4808,7 @@ message MessageAssociation {
     STREAMED_HD_VIDEO_DUAL_UPLOAD = 22;
     ORIGINAL_VIDEO_DUAL_UPLOAD = 23;
     ORIGINAL_IMAGE_DUAL_UPLOAD = 24;
+    STREAMED_HEVC_VIDEO_DUAL_UPLOAD = 25;
   }
 }
 
@@ -4913,6 +4923,7 @@ message MsgOpaqueData {
   optional string sharableEventInviteLocationName = 66;
   optional string sharableEventInviteCoverImageHandle = 67;
   optional int64 sharableEventInviteLastUpdatedTsUsec = 68;
+  optional ReportingTokenContentInfo reportingTokenContentInfo = 69;
   message EventLocation {
     optional double degreesLatitude = 1;
     optional double degreesLongitude = 2;
@@ -4983,6 +4994,11 @@ message MsgOpaqueData {
   
   message PollVotesSnapshot {
     repeated MsgOpaqueData.PollVoteSnapshot pollVotes = 1;
+  }
+  
+  message ReportingTokenContentInfo {
+    optional bytes content = 1;
+    optional uint32 version = 2;
   }
   
 }
@@ -5211,6 +5227,20 @@ message PaymentBackground {
   enum Type {
     UNKNOWN = 0;
     DEFAULT = 1;
+  }
+}
+
+message PaymentGift {
+  optional uint32 version = 1;
+  optional string look = 2;
+  optional uint32 design = 3;
+  optional int64 seed = 4;
+  optional Occasion occasion = 5;
+  enum Occasion {
+    UNKNOWN = 0;
+    BIRTHDAY = 1;
+    NEW_YEAR = 2;
+    CHRISTMAS = 3;
   }
 }
 
@@ -5644,6 +5674,7 @@ message StatusAttribution {
       RAY_BAN_META_GLASSES = 1;
       OAKLEY_META_GLASSES = 2;
       HYPERNOVA_GLASSES = 3;
+      META_GLASSES = 4;
     }
   }
   
@@ -5670,6 +5701,8 @@ message StatusAttribution {
     optional string templateId = 1;
     optional string templateName = 2;
     optional string thumbnailUrl = 3;
+    optional bool isAiGenerated = 4;
+    optional string categoryId = 5;
   }
   
   enum Type {
@@ -5713,6 +5746,19 @@ message StatusPixKey {
   }
 }
 
+message StickerAudio {
+  optional string url = 1;
+  optional string mimetype = 2;
+  optional bytes fileSha256 = 3;
+  optional uint64 fileLength = 4;
+  optional uint32 seconds = 5;
+  optional bytes mediaKey = 7;
+  optional bytes fileEncSha256 = 8;
+  optional string directPath = 9;
+  optional int64 mediaKeyTimestamp = 10;
+  optional bytes waveform = 19;
+}
+
 message StickerMetadata {
   optional string url = 1;
   optional bytes fileSha256 = 2;
@@ -5728,6 +5774,7 @@ message StickerMetadata {
   optional bool isLottie = 12;
   optional string imageHash = 13;
   optional bool isAvatarSticker = 14;
+  optional StickerAudio audio = 15;
 }
 
 message SyncActionData {
@@ -6490,6 +6537,7 @@ message SyncActionValue {
     optional bool isLottie = 11;
     optional string imageHash = 12;
     optional bool isAvatarSticker = 13;
+    optional StickerAudio audio = 14;
   }
   
   message SubscriptionAction {
@@ -6546,6 +6594,7 @@ message SyncActionValue {
   
   message UnarchiveChatsSetting {
     optional bool unarchiveChats = 1;
+    optional bool unarchiveChannels = 2;
   }
   
   message UserStatusMuteAction {
@@ -7164,6 +7213,7 @@ message WebMessageInfo {
     POLL_ADDED_OPTION_REMOVED = 291;
     POLL_OPTION_ADDED = 292;
     GROUP_CUSTOM_REACTIONS = 293;
+    SCHEDULED_MESSAGE_DELETED = 294;
   }
 }
 

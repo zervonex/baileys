@@ -19,7 +19,7 @@
 <a href="./SECURITY.md">
   <img src="https://img.shields.io/badge/Security-Disclosure-blue?style=flat-square" alt="Security" />
 </a>
-<a href="https://github.com/nexustechpro2/baileys/blob/main/LICENSE">
+<a href="https://github.com/zervonex/baileys/blob/main/LICENSE">
   <img src="https://img.shields.io/npm/l/@zervonexx/baileys?color=yellow&style=flat-square" alt="License" />
 </a>
 <a href="https://nodejs.org">
@@ -34,8 +34,6 @@
 </a>
 
 **Modern, feature-rich, and developer-friendly WhatsApp automation library**
-
-*Formerly known as @nexustechpro/baileys*
 
 > [!WARNING] This is an independent fork of [@whiskeysockets/baileys](https://github.com/WhiskeySockets/Baileys).
 > It is not affiliated with WhatsApp, Meta, or the original Baileys maintainers.
@@ -1205,7 +1203,7 @@ await sock.sendMessage(jid, {
         },
         {
           name: 'cta_copy',
-          buttonParamsJson: JSON.stringify({ display_text: 'Copy Code', copy_code: 'NEXUS2025' })
+          buttonParamsJson: JSON.stringify({ display_text: 'Copy Code', copy_code: 'ZERVONEX2025' })
         }
       ]
     }
@@ -1621,10 +1619,10 @@ await sock.sendMessage(jid, {
 // Event / calendar invite
 await sock.sendMessage(jid, {
   eventMessage: {
-    name: 'NexusTech Conference',
+    name: 'Zervonex Conference',
     description: 'Annual developer conference',
     location: { degreesLatitude: 6.5244, degreesLongitude: 3.3792, name: 'Lagos, Nigeria' },
-    joinLink: 'https://meet.example.com/nexusconf',
+    joinLink: 'https://meet.example.com/zervonexconf',
     startTime: Math.floor(Date.now() / 1000) + 86400,
     endTime: Math.floor(Date.now() / 1000) + 172800,
     extraGuestsAllowed: true,
@@ -1647,10 +1645,10 @@ await sock.sendMessage(jid, {
 
 // Via builder
 await sock.event()
-  .setName('NexusTech Conference 2026')
+  .setName('Zervonex Conference 2026')
   .setDescription('Annual developer meetup')
   .setLocation({ degreesLatitude: 6.5244, degreesLongitude: 3.3792, name: 'Lagos, Nigeria' })
-  .setJoinLink('https://meet.example.com/nexusconf')
+  .setJoinLink('https://meet.example.com/zervonexconf')
   .setStartTime(Math.floor(Date.now() / 1000) + 86400)
   .setEndTime(Math.floor(Date.now() / 1000) + 172800)
   .setReminder(3600)
@@ -1845,10 +1843,10 @@ await sock.sendLatex(jid, [
 await sock.airich()
   .addPost({
     title: 'zervonex v3.0.2 🚀',
-    username: 'nexustechpro2',
+    username: 'zervonex',
     subtitle: 'GitHub',
     thumbnail_url: 'https://example.com/thumb.jpg',
-    post_url: 'https://github.com/nexustechpro2',
+    post_url: 'https://github.com/zervonex',
     post_caption: 'New release — faster, smarter, better.',
     source_app: 'instagram',
     likes_count: 2048,
@@ -1860,7 +1858,7 @@ await sock.airich()
     brand: 'zervonex',
     price: '$9.99/mo',
     sale_price: '$4.99/mo',
-    product_url: 'https://github.com/nexustechpro2',
+    product_url: 'https://github.com/zervonex',
     image_url: 'https://example.com/product.jpg'
   })
   .send(jid)
@@ -2096,7 +2094,7 @@ await sock.airich()
   .addTask({ taskId: 't1', title: 'Bot online', status: 'DONE' })
   .addMetadata('zervonex • v3.0.2 • 2026')
   .addSuggest(['View commands', 'Get support', 'Upgrade plan'])
-  .addFooterAction({ cta_text: '📖 View Dashboard', cta_type: 'OPEN_URL', cta_url: 'https://github.com/nexustechpro2' })
+  .addFooterAction({ cta_text: '📖 View Dashboard', cta_type: 'OPEN_URL', cta_url: 'https://github.com/zervonex' })
   .addFOAText('_Reply with any message to continue_')
   .send(jid)
 ```
@@ -2695,7 +2693,7 @@ await sock.sendMessage(jid, { text: 'Replying to sticker' }, {
 await sock.sendMessage(jid, { text: 'My response' }, {
   quoted: {
     key: { remoteJid: jid, fromMe: true, id: 'FAKE_' + Date.now() },
-    message: { extendedTextMessage: { text: 'AI generated this', title: 'NexusAI' } }
+    message: { extendedTextMessage: { text: 'AI generated this', title: 'ZervonexAI' } }
   }
 })
 
@@ -3526,7 +3524,7 @@ b.reply('Quick Reply', 'reply_id')
 b.url('Visit Website', 'https://zervonex.com')
 b.url('Visit Website', 'https://zervonex.com', 'https://merchant.com') // with merchant URL
 b.call('Call Us', '+2341234567890')
-b.copy('Copy Code', 'NEXUS2025')
+b.copy('Copy Code', 'ZERVONEX2025')
 b.openWebview('Open App', 'https://app.zervonex.com')
 b.catalog('View Catalog')
 b.flow('Start Flow', 'flow_id_here')
@@ -3770,7 +3768,7 @@ await sock.sendA2UICommandMenu(jid, {
     ['!ai', 'Ask AI a question']
   ],
   buttons: [
-    { text: 'GitHub', url: 'https://github.com/nexustechpro2' }
+    { text: 'GitHub', url: 'https://github.com/zervonex' }
   ],
   footer: 'Powered by zervonex',
   image: 'https://example.com/header.jpg' // optional
@@ -3811,10 +3809,10 @@ await p.send(jid)
 ```javascript
 const e = sock.event()
 
-e.setName('NexusTech Conference 2026')
+e.setName('Zervonex Conference 2026')
 e.setDescription('Annual developer meetup')
 e.setLocation({ degreesLatitude: 6.5244, degreesLongitude: 3.3792, name: 'Lagos, Nigeria' })
-e.setJoinLink('https://meet.example.com/nexusconf')
+e.setJoinLink('https://meet.example.com/zervonexconf')
 e.setStartTime(Math.floor(Date.now() / 1000) + 86400)
 e.setEndTime(Math.floor(Date.now() / 1000) + 172800)
 e.setCanceled(false)

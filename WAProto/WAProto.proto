@@ -524,6 +524,7 @@ message BotCapabilityMetadata {
     AI_RICH_RESPONSE_A2UI_CARDS_ENABLED = 94;
     AI_RICH_RESPONSE_READ_ALOUD_LENGTH_APPROXIMATION_ENABLED = 95;
     AI_RICH_RESPONSE_READ_ALOUD_ACTION_TRAY_ENABLED = 96;
+    RICH_RESPONSE_SIDE_BY_SIDE_PARALLEL_STREAMING = 97;
   }
 }
 
@@ -1536,6 +1537,26 @@ message CompanionEphemeralIdentity {
   optional bytes publicKey = 1;
   optional DeviceProps.PlatformType deviceType = 2;
   optional string ref = 3;
+}
+
+message CompanionRecoverySession {
+  optional bytes recoverySessionPubKey = 1;
+  optional int64 timestamp = 2;
+  optional bytes primaryRecoveryPubKey = 3;
+  optional bytes primaryIdentityPubKey = 4;
+  optional bytes originalCompanionIdentityPubKey = 5;
+}
+
+message CompanionRecoverySessionSigned {
+  optional bytes companionRecoverySession = 1;
+  optional bytes sessionSignature = 2;
+  optional bytes delegationSignature = 3;
+  optional bytes companionRecoveryPubKey = 4;
+  optional int64 companionRecoveryTimestamp = 5;
+  optional bytes companionRecoveryKeyOriginalSig = 6;
+  optional bytes companionRecoveryKeyNewSig = 7;
+  optional bytes companionIdentityPubKey = 8;
+  optional bytes companionKemCiphertext = 9;
 }
 
 message Config {
@@ -3020,6 +3041,15 @@ message Message {
     optional bool isDoodleEnabled = 1;
   }
   
+  message ChatModeFutureProof {
+    optional ChatMode chatMode = 1;
+    enum ChatMode {
+      NOTIFIED = 0;
+      READ_ONLY = 1;
+      BLOCKED = 2;
+    }
+  }
+  
   message ChatSolidColorWallpaper {
     optional fixed32 backgroundLightArgb = 1;
     optional fixed32 backgroundDarkArgb = 2;
@@ -3074,6 +3104,12 @@ message Message {
   message CommentMessage {
     optional Message message = 1;
     optional MessageKey targetMessageKey = 2;
+  }
+  
+  message CompanionRecoveryKeyDistribution {
+    optional bytes primaryRecoveryPubKey = 1;
+    optional int64 recoveryKeyDistributionTimestamp = 2;
+    optional bytes primaryRecoveryKemPubKey = 3;
   }
   
   message ConditionalRevealMessage {
@@ -4306,6 +4342,7 @@ message Message {
     optional GroupRootKeyShare groupRootKeyShare = 41;
     optional MessageEditDisplayType messageEditDisplayType = 42;
     optional DraftMessageSync draftMessageSync = 43;
+    optional Message.CompanionRecoveryKeyDistribution companionRecoveryKeyDistribution = 44;
     enum MessageEditDisplayType {
       DEFAULT = 0;
       LINK_PREVIEW_ONLY = 1;
@@ -4350,6 +4387,7 @@ message Message {
       MEMBERSHIP_FORM_KEY_FINGERPRINT_VERIFICATION = 43;
       GROUP_ROOT_KEY_SHARE = 44;
       DRAFT_MESSAGE_SYNC = 45;
+      COMPANION_RECOVERY_KEY_DISTRIBUTION = 46;
     }
   }
   
@@ -4834,6 +4872,7 @@ message MessageContextInfo {
   optional bytes associatedPrimaryIdentityKey = 19;
   optional string teeContextAnchorMessageId = 20;
   optional ACP2Setting acp2Setting = 21;
+  optional Message.ChatModeFutureProof chatModeFutureProof = 23;
   enum MessageAddonExpiryType {
     STATIC = 1;
     DEPENDENT_ON_PARENT = 2;
@@ -4924,6 +4963,7 @@ message MsgOpaqueData {
   optional string sharableEventInviteCoverImageHandle = 67;
   optional int64 sharableEventInviteLastUpdatedTsUsec = 68;
   optional ReportingTokenContentInfo reportingTokenContentInfo = 69;
+  optional bool pollShuffleOptions = 70;
   message EventLocation {
     optional double degreesLatitude = 1;
     optional double degreesLongitude = 2;
@@ -4981,6 +5021,7 @@ message MsgOpaqueData {
     optional string addOptionMsgKey = 3;
     optional uint32 localId = 4;
     optional uint32 addOptionMsgT = 5;
+    optional uint32 authoredIndex = 6;
   }
   
   enum PollType {

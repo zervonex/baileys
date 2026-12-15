@@ -434,7 +434,7 @@ await rm('auth_session', { recursive: true, force: true })
 <details>
 <summary><strong>Keyv-based (production — MongoDB, Redis, PostgreSQL, SQLite…)</strong></summary>
 
-Universal adapter for any database backend via [Keyv](https://www.npmjs.com/package/keyv). Pass a connection string — the matching backend driver is resolved, instantiated, and **cached automatically per session** — no manual adapter imports needed.
+Universal adapter for any database backend via [Keyv](https://www.npmjs.com/package/keyv). Pass a connection string — the matching backend driver is resolved and instantiated automatically, **cached per URL, collection and session**, and released when the session closes — no manual adapter imports needed.
 
 ```javascript
 import { useKeyvAuthState } from '@zervonexx/baileys'
@@ -464,6 +464,8 @@ const { state, saveCreds } = await useKeyvAuthState('bot1', 'memcache://localhos
 const { state, saveCreds } = await useKeyvAuthState('test')
 ```
 
+> If the stored creds are corrupt (not valid JSON, or missing `noiseKey` / `signedIdentityKey`), `useKeyvAuthState` **throws** instead of creating a fresh session, so a bad record never silently logs the user out.
+
 **Sharing a pre-built adapter:**
 
 ```javascript
@@ -480,6 +482,10 @@ const dynamo = new KeyvDynamo({ region: 'us-east-1', table: 'baileys_auth' })
 const { state, saveCreds } = await useKeyvAuthState('bot1', dynamo)
 ```
 
+- Each session on a **MongoDB connection string** opens its own `MongoClient` (and connection pool). For many sessions, pass one shared `KeyvMongo` instance as above.
+- Pre-built adapters are never mutated or disconnected by the library — you own their lifecycle.
+- If you pass a `Keyv` instance, **only its store is used**. Its own serialization and compression are ignored, and an instance with **encryption** configured is rejected with an error (data would otherwise be saved unencrypted).
+
 **Custom collection/table name:**
 
 ```javascript
@@ -488,12 +494,18 @@ const { state, saveCreds } = await useKeyvAuthState('bot1', 'mongodb://localhost
 })
 ```
 
-**Clear a session (logout):**
+`collectionName` applies to MongoDB, MySQL, SQLite and PostgreSQL connection strings (default: `zervonex`). It is ignored for Redis, etcd, Memcache and pre-built adapters, which are separated by namespace only.
+
+**Close or clear a session:**
 
 ```javascript
-const { state, saveCreds, clearSession } = await useKeyvAuthState('bot1', 'redis://localhost:6379')
+const { state, saveCreds, clearSession, close } = await useKeyvAuthState('bot1', 'redis://localhost:6379')
 
-// Wipes all keys for this session only — other sessions untouched
+// Disconnect this session but keep its data
+await close()
+
+// Wipe all keys for this session only — other sessions untouched.
+// Also works after close()
 await clearSession()
 ```
 
@@ -502,7 +514,8 @@ await clearSession()
 ```javascript
 import { hasKeyvAuth } from '@zervonexx/baileys'
 
-// true if creds exist and contain noiseKey + signedIdentityKey
+// true if a session exists, false if there is none.
+// Throws if the store is unreadable or the stored creds are corrupt
 const valid = await hasKeyvAuth('bot1', backend)
 ```
 
@@ -538,6 +551,7 @@ If a key type isn't listed in the map, the **first entry's backend** is used as 
 | `saveCreds` | ✅ | ✅ |
 | `getStats` | ✅ | ❌ |
 | `clearSession` | ❌ (delete folder instead) | ✅ |
+| `close` | ❌ | ✅ (disconnects this session, keeps its data) |
 
 </details>
 

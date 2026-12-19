@@ -3942,6 +3942,7 @@ import {
   // Message utils
   getContentType,
   normalizeMessageContent,
+  getMessageKeys,   // getMessageKeys(predicate) → string[] — message types matching a condition
   extractMessageContent,
   getAggregateVotesInPollMessage,
 
@@ -3983,6 +3984,57 @@ import {
   checkStatusWA,
 } from '@zervonexx/baileys'
 ```
+
+</details>
+
+<details>
+<summary><strong>getMessageKeys — find message types from the proto</strong></summary>
+
+Returns the names of every message type in the proto that matches a condition, so you never hand-write lists of types. When WhatsApp adds a new type and `WAProto` is updated, the result updates with it.
+
+```javascript
+import { getMessageKeys } from '@zervonexx/baileys'
+
+getMessageKeys(predicate)   // → string[]
+```
+
+The `predicate` is called once per message type with:
+
+| Argument | Description |
+|---|---|
+| `fields` | The fields of that message type, e.g. `fields.caption` |
+| `msgType` | The proto type name, e.g. `'ImageMessage'`. Several keys can share one type |
+| `name` | The key used on a message, e.g. `'imageMessage'` |
+
+Return `true` to include the type. The result is an array of keys like `['imageMessage', 'videoMessage']`.
+
+```javascript
+getMessageKeys(f => f.viewOnce)                       // types that support view-once
+getMessageKeys(f => f.mediaKey && f.directPath)       // downloadable media types
+getMessageKeys(f => f.caption)                        // types that can have a caption
+getMessageKeys(f => f.contextInfo)                    // types that can carry quotes or mentions
+getMessageKeys((f, t) => t === 'PollCreationMessage') // all poll creation versions
+getMessageKeys((f, t, name) => /poll/i.test(name))    // any key containing "poll"
+```
+
+Use the result like any array:
+
+```javascript
+const mediaTypes = getMessageKeys(f => f.mediaKey && f.directPath)
+const isDownloadable = type => mediaTypes.includes(type)
+```
+
+**Good to know**
+
+- **Results are frozen.** Calling `.push()`, `.sort()` or `.reverse()` on a result throws a `TypeError`. Copy first: `[...keys].sort()`.
+- **Results are cached** by the predicate's source text, so repeated calls are cheap. For code that runs on every message, store the result in a constant once.
+- **Use `?.` for nested fields.** `f => f.message?.msgType === 'Message'` is safe, while `f.message.msgType` throws for types without a `message` field.
+- **Regex on `name` is case-sensitive.** Keys start lowercase (`pollCreationMessage`), so use the `i` flag as in `/poll/i`.
+
+> [!WARNING]
+> Do not use outside variables in the predicate. The cache is keyed by the function's text, so
+> `getMessageKeys(f => f[field])` returns the same cached list for every value of `field`, with no error.
+> Write the condition out literally, e.g. `f => f.caption`.
 
 </details>
 

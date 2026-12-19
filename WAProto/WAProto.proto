@@ -315,13 +315,6 @@ message Account {
   }
 }
 
-message AccountLinkingOpaqueData {
-  optional string accesstoken = 1;
-  optional string fbid = 2;
-  optional string nonce = 3;
-  optional string encryptedPassword = 4;
-}
-
 message ActionLink {
   optional string url = 1;
   optional string buttonTitle = 2;
@@ -2882,6 +2875,7 @@ message Message {
   optional VideoMessage instantVideoMessage = 140;
   optional PaymentDetailsMessage paymentDetailsMessage = 141;
   optional FutureProofMessage audioStickerPackMessage = 142;
+  optional UpiQrImageMessage upiQrImageMessage = 143;
   message AlbumMessage {
     optional uint32 expectedImageCount = 2;
     optional uint32 expectedVideoCount = 3;
@@ -3096,11 +3090,17 @@ message Message {
   
   message ChatModeFutureProof {
     optional ChatMode chatMode = 1;
+    oneof trigger {
+      Message.ChatModeFutureProof.InternalPilotTrigger internalPilot = 20;
+    }
     enum ChatMode {
       NOTIFIED = 0;
       READ_ONLY = 1;
       BLOCKED = 2;
     }
+    message InternalPilotTrigger {
+    }
+    
   }
   
   message ChatSolidColorWallpaper {
@@ -4776,6 +4776,11 @@ message Message {
   
   message URLMetadata {
     optional uint32 fbExperimentId = 1;
+  }
+  
+  message UpiQrImageMessage {
+    optional Message.ImageMessage imageMessage = 1;
+    optional bool isPaymentRequest = 2;
   }
   
   message VideoEndCard {

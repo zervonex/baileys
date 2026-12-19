@@ -88,6 +88,7 @@
   ],
   "dependencies": {
     "@adiwajshing/keyed-db": "^0.2.4",
+    "@audio/decode": "^4.4.0",
     "@cacheable/node-cache": "^3.1.1",
     "@hapi/boom": "^10.0.1",
     "@keyv/etcd": "^6.2.0",

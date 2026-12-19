@@ -24,7 +24,7 @@ jobs:
           scope: '@zervonexx'
 
       - run: corepack enable
-      - run: yarn install --no-immutable
+      - run: yarn install --no-immutable --mode=skip-build
 
       - name: Check if version exists
         id: check

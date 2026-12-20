@@ -3,7 +3,6 @@ import { fileURLToPath } from 'url'
 import Long from 'long'
 
 const MAXSAFE = 0x1fffffffffffff
-
 const KIND = [
     { k: 'varint', s: 'int' }, { k: 'varint', s: 'zigzag' }, { k: 'varint', s: 'bool' },
     { k: 'i64', s: 'long' }, { k: 'i64', s: 'double' }, { k: 'i32', s: 'int' }, { k: 'i32', s: 'float' },
@@ -28,7 +27,6 @@ const toBuffer = v => {
     if (typeof v === 'object') return Buffer.from(JSON.stringify(v))
     return Buffer.alloc(0)
 }
-
 const anyToFloat = v => {
     if (typeof v === 'number') return v
     if (typeof v === 'bigint') return Number(v)
@@ -37,7 +35,6 @@ const anyToFloat = v => {
     if (v == null) return 0
     return Number(v)
 }
-
 const B64_JSON = function () { return this.toString('base64') }
 const tagBytes = b => (Object.defineProperty(b, 'toJSON', { value: B64_JSON, enumerable: false, configurable: true }), b)
 
@@ -107,14 +104,14 @@ function buildTable(rawTable, msgNames) {
 }
 
 function makeCodec(TABLE, enumIndex) {
-    function resolveEnum(f, v) {
+    const resolveEnum = (f, v) => {
         if (typeof v !== 'string') return v
         if (f.enumName && enumIndex[f.enumName]) { const n = enumIndex[f.enumName][v]; if (n !== undefined) return n }
         const n = Number(v)
         return Number.isFinite(n) ? n : undefined
     }
 
-    function writeScalar(w, f, v) {
+    const writeScalar = (w, f, v) => {
         switch (f.k) {
             case 'varint':
                 if (f.s === 'bool') w.byte(v ? 1 : 0)
@@ -128,7 +125,26 @@ function makeCodec(TABLE, enumIndex) {
         }
     }
 
-    function prepareItems(w, f, v) {
+    // size-only mirror of writeScalar — lets encode compute lengths before writing a single byte
+    const varintNumSize = n => { let size = 1; while (n > 0x7f) { n = Math.floor(n / 128); size++ }; return size }
+    const varintBigSize = v => { let n = BigInt.asUintN(64, v), size = 1; while (n > 0x7fn) { n >>= 7n; size++ }; return size }
+    const vintSize = v => typeof v === 'number' && v >= 0 && v <= MAXSAFE && Number.isInteger(v) ? varintNumSize(v) : varintBigSize(anyToBigInt(v))
+    const tagSize = (id, wire) => varintNumSize(id * 8 + wire)
+    const scalarSize = (f, v) => {
+        switch (f.k) {
+            case 'varint':
+                if (f.s === 'bool') return 1
+                if (f.s === 'zigzag' || f.s === 'zigzaglong') return varintBigSize(zigzagEncode(v))
+                return vintSize(v)
+            case 'i64': return 8
+            case 'i32': return 4
+            case 'string': { const n = Buffer.byteLength(String(v), 'utf8'); return varintNumSize(n) + n }
+            case 'bytes': { const n = toBuffer(v).length; return varintNumSize(n) + n }
+        }
+    }
+
+    // shared by both encode passes: resolves/normalizes a field's value into an items array (or null to skip)
+    const resolveItems = (f, v) => {
         if (v == null) return null
         if (f.s === 'enum') {
             if (f.rep) {
@@ -140,21 +156,16 @@ function makeCodec(TABLE, enumIndex) {
             }
         }
         if (!f.rep) return [v]
-        if (!Array.isArray(v)) v = [v]
-        if (f.packed && isPackable(f)) {
-            const s = new Writer()
-            for (const item of v) writeScalar(s, f, item)
-            const b = s.finish()
-            w.tag(f.id, 2); w.varintNum(b.length); w.raw(b)
-            return null
-        }
-        return v
+        return Array.isArray(v) ? v : [v]
     }
 
-    function encodeMsg(msgName, root) {
+    // pass 1: compute every submessage's byte length bottom-up — pure arithmetic, no buffers, O(n)
+    function computeSizes(msgName, root) {
         const rootT = TABLE[msgName]
         if (!rootT) throw new Error('[WAProto] Unknown message in table')
-        const stack = [{ T: rootT, obj: root ?? {}, w: new Writer(), fi: 0, items: null, ii: 0, tagId: 0 }]
+        const sizes = []
+        let pushCounter = 0
+        const stack = [{ T: rootT, obj: root ?? {}, fi: 0, items: null, ii: 0, size: 0, tagId: 0, pushIndex: pushCounter++ }]
 
         while (stack.length) {
             const fr = stack[stack.length - 1]
@@ -163,46 +174,88 @@ function makeCodec(TABLE, enumIndex) {
 
             while (fr.fi < order.length) {
                 const f = order[fr.fi]
-
                 if (!fr.items) {
-                    const items = prepareItems(fr.w, f, fr.obj[f.name])
+                    const items = resolveItems(f, fr.obj[f.name])
                     if (!items) { fr.fi++; continue }
-                    fr.items = items
-                    fr.ii = 0
+                    if (f.rep && f.packed && isPackable(f)) {
+                        let contentSize = 0
+                        for (const item of items) contentSize += scalarSize(f, item)
+                        fr.size += tagSize(f.id, 2) + varintNumSize(contentSize) + contentSize
+                        fr.fi++; continue
+                    }
+                    fr.items = items; fr.ii = 0
                 }
-
                 if (f.k === 'msg') {
                     if (fr.ii < fr.items.length) {
                         const T = TABLE[f.msg]
                         if (!T) throw new Error('[WAProto] Unknown message in table')
                         const item = fr.items[fr.ii++]
-                        stack.push({ T, obj: item ?? {}, w: new Writer(), fi: 0, items: null, ii: 0, tagId: f.id })
-                        descended = true
-                        break
+                        stack.push({ T, obj: item ?? {}, fi: 0, items: null, ii: 0, size: 0, tagId: f.id, pushIndex: pushCounter++ })
+                        descended = true; break
                     }
                 } else {
                     const wt = wireType(f)
-                    while (fr.ii < fr.items.length) {
-                        fr.w.tag(f.id, wt)
-                        writeScalar(fr.w, f, fr.items[fr.ii++])
-                    }
+                    while (fr.ii < fr.items.length) fr.size += tagSize(f.id, wt) + scalarSize(f, fr.items[fr.ii++])
                 }
-
-                fr.items = null
-                fr.fi++
+                fr.items = null; fr.fi++
             }
-
             if (descended) continue
 
             stack.pop()
-            const b = fr.w.finish()
-            if (!stack.length) return b
-            const parent = stack[stack.length - 1].w
-            parent.tag(fr.tagId, 2); parent.varintNum(b.length); parent.raw(b)
+            sizes[fr.pushIndex] = fr.size
+            if (!stack.length) return sizes
+            stack[stack.length - 1].size += tagSize(fr.tagId, 2) + varintNumSize(fr.size) + fr.size
         }
     }
 
-    function readScalar(r, f) {
+    // pass 2: write once into a single shared buffer, top-down, using the precomputed sizes — O(n), no copies
+    function writeMsg(msgName, root, sizes) {
+        const w = new Writer()
+        let pushCounter = 0
+        const stack = [{ T: TABLE[msgName], obj: root ?? {}, fi: 0, items: null, ii: 0, pushIndex: pushCounter++ }]
+
+        while (stack.length) {
+            const fr = stack[stack.length - 1]
+            const order = fr.T.order
+            let descended = false
+
+            while (fr.fi < order.length) {
+                const f = order[fr.fi]
+                if (!fr.items) {
+                    const items = resolveItems(f, fr.obj[f.name])
+                    if (!items) { fr.fi++; continue }
+                    if (f.rep && f.packed && isPackable(f)) {
+                        const s = new Writer()
+                        for (const item of items) writeScalar(s, f, item)
+                        const b = s.finish()
+                        w.tag(f.id, 2); w.varintNum(b.length); w.raw(b)
+                        fr.fi++; continue
+                    }
+                    fr.items = items; fr.ii = 0
+                }
+                if (f.k === 'msg') {
+                    if (fr.ii < fr.items.length) {
+                        const item = fr.items[fr.ii++]
+                        const childPushIndex = pushCounter++
+                        w.tag(f.id, 2); w.varintNum(sizes[childPushIndex])
+                        stack.push({ T: TABLE[f.msg], obj: item ?? {}, fi: 0, items: null, ii: 0, pushIndex: childPushIndex })
+                        descended = true; break
+                    }
+                } else {
+                    const wt = wireType(f)
+                    while (fr.ii < fr.items.length) { w.tag(f.id, wt); writeScalar(w, f, fr.items[fr.ii++]) }
+                }
+                fr.items = null; fr.fi++
+            }
+            if (descended) continue
+            stack.pop()
+        }
+        return w.finish()
+    }
+
+    const encodeMsg = (msgName, root) => writeMsg(msgName, root, computeSizes(msgName, root))
+
+    const readScalar = (r, f) => {
         switch (f.k) {
             case 'varint': {
                 if (f.s === 'bool') return !!r.varint()
@@ -219,13 +272,6 @@ function makeCodec(TABLE, enumIndex) {
         }
     }
 
-    function skip(r, wire) {
-        if (wire === 0) r.skipVarint()
-        else if (wire === 2) { const n = r.varint(); r.slice(n) }
-        else if (wire === 1) r.read8()
-        else if (wire === 5) r.read4()
-    }
-
     function decodeMsg(msgName, buf) {
         const rootT = TABLE[msgName]
         if (!rootT) throw new Error(`[WAProto] Unknown message: ${msgName}`)
@@ -240,15 +286,21 @@ function makeCodec(TABLE, enumIndex) {
                 let tag, id, wire
                 try { tag = r.varint(); id = tag >>> 3; wire = tag & 7 } catch { r.p = r.len; break }
                 const f = T.byId[id]
-                if (!f) { try { skip(r, wire) } catch { r.p = r.len }; continue }
+                if (!f) {
+                    try {
+                        if (wire === 0) r.skipVarint()
+                        else if (wire === 2) r.slice(r.varint())
+                        else if (wire === 1) r.read8()
+                        else if (wire === 5) r.read4()
+                    } catch { r.p = r.len }
+                    continue
+                }
                 try {
                     if (f.k === 'msg') {
                         const sub = TABLE[f.msg]
                         if (!sub) throw new Error(`[WAProto] Unknown message: ${f.msg}`)
-                        const slice = r.slice(r.varint())
-                        stack.push({ T: sub, r: new Reader(slice), obj: {}, field: f })
-                        descended = true
-                        break
+                        stack.push({ T: sub, r: new Reader(r.slice(r.varint())), obj: {}, field: f })
+                        descended = true; break
                     }
                     if (f.rep && wire === 2 && isPackable(f)) {
                         const len = r.varint(), end = r.p + len
@@ -264,22 +316,17 @@ function makeCodec(TABLE, enumIndex) {
                     r.p = r.len
                 }
             }
-
             if (descended) continue
 
             stack.pop()
             if (!stack.length) return obj
             const parent = stack[stack.length - 1].obj
-            const f = fr.field
-            if (f.rep) (parent[f.name] || (parent[f.name] = [])).push(obj)
-            else parent[f.name] = obj
+            if (fr.field.rep) (parent[fr.field.name] || (parent[fr.field.name] = [])).push(obj)
+            else parent[fr.field.name] = obj
         }
     }
 
-    return {
-        encode: (msgName, obj) => encodeMsg(msgName, obj),
-        decode: (msgName, buf) => decodeMsg(msgName, buf),
-    }
+    return { encode: encodeMsg, decode: decodeMsg }
 }
 
 function makeProto(tablePath) {
@@ -294,7 +341,6 @@ function makeProto(tablePath) {
         if (!TABLE[full]) return o
         const root = {}
         const stack = [[full, o, root]]
-
         const child = (msg, item) => {
             if (!item || typeof item !== 'object') return item ?? {}
             if (!TABLE[msg]) return item
@@ -302,17 +348,14 @@ function makeProto(tablePath) {
             stack.push([msg, item, dst])
             return dst
         }
-
         while (stack.length) {
             const [name, src, dst] = stack.pop()
             for (const f of TABLE[name].order) {
                 const val = src[f.name]
                 if (val == null || val === '') continue
-                if (f.k === 'msg' && f.msg && typeof val === 'object') {
-                    dst[f.name] = Array.isArray(val) ? val.map(item => child(f.msg, item)) : child(f.msg, val)
-                } else {
-                    dst[f.name] = val
-                }
+                dst[f.name] = f.k === 'msg' && f.msg && typeof val === 'object'
+                    ? (Array.isArray(val) ? val.map(item => child(f.msg, item)) : child(f.msg, val))
+                    : val
             }
         }
         return root

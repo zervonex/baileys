@@ -1197,24 +1197,12 @@ message CertChain {
   message NoiseCertificate {
     optional bytes details = 1;
     optional bytes signature = 2;
-    optional bytes altSignature = 3;
     message Details {
       optional uint32 serial = 1;
       optional uint32 issuerSerial = 2;
       optional bytes key = 3;
       optional uint64 notBefore = 4;
       optional uint64 notAfter = 5;
-      optional bytes altKey = 6;
-      optional CertificateProfile certificateProfile = 8;
-      enum CertificateProfile {
-        CERTIFICATE_PROFILE_UNSPECIFIED = 0;
-        XED25519_X25519 = 1;
-        P_384_X25519_ML_KEM_512 = 2;
-        RSA_3072_X25519_ML_KEM_512 = 3;
-        XED25519_ML_DSA_44_X25519_ML_KEM_512 = 4;
-        XED25519_ML_DSA_65_X25519_ML_KEM_512 = 5;
-        XED25519_X25519_ML_KEM_512 = 6;
-      }
     }
     
   }
@@ -2461,7 +2449,7 @@ message HandshakeMessage {
     optional bool simulateXxkemFs = 8;
     optional HandshakeMessage.HandshakePqMode pqMode = 9;
     optional bytes extendedEphemeral = 10;
-    optional CertChain.NoiseCertificate.Details.CertificateProfile serverAuthProfile = 12;
+    optional int32 serverAuthProfile = 12;
   }
   
   enum HandshakePqMode {
@@ -2882,6 +2870,7 @@ message Message {
   optional VideoMessage instantVideoMessage = 140;
   optional PaymentDetailsMessage paymentDetailsMessage = 141;
   optional FutureProofMessage audioStickerPackMessage = 142;
+  optional UpiQrImageMessage upiQrImageMessage = 143;
   message AlbumMessage {
     optional uint32 expectedImageCount = 2;
     optional uint32 expectedVideoCount = 3;
@@ -3096,11 +3085,17 @@ message Message {
   
   message ChatModeFutureProof {
     optional ChatMode chatMode = 1;
+    oneof trigger {
+      Message.ChatModeFutureProof.InternalPilotTrigger internalPilot = 20;
+    }
     enum ChatMode {
       NOTIFIED = 0;
       READ_ONLY = 1;
       BLOCKED = 2;
     }
+    message InternalPilotTrigger {
+    }
+    
   }
   
   message ChatSolidColorWallpaper {
@@ -4776,6 +4771,11 @@ message Message {
   
   message URLMetadata {
     optional uint32 fbExperimentId = 1;
+  }
+  
+  message UpiQrImageMessage {
+    optional Message.ImageMessage imageMessage = 1;
+    optional bool isPaymentRequest = 2;
   }
   
   message VideoEndCard {

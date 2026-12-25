@@ -2,31 +2,31 @@
 
 <img src="https://files.catbox.moe/qrx39r.png" alt="zervonex Banner" />
 
-# @zervonexx/baileys
+# @zervonexdev/baileys
 
-<a href="https://www.npmjs.com/package/@zervonexx/baileys">
+<a href="https://www.npmjs.com/package/@zervonexdev/baileys">
   <img src="https://user-images.githubusercontent.com/74038190/212284100-561aa473-3905-4a80-b561-0d28506553ee.gif" width="100%" />
 </a>
 
 **Advanced WhatsApp Web API — Built on WhiskeySockets/Baileys**
 
-<a href="https://www.npmjs.com/package/@zervonexx/baileys">
-  <img src="https://img.shields.io/npm/v/@zervonexx/baileys?color=success&logo=npm&style=flat-square" alt="NPM Version" />
+<a href="https://www.npmjs.com/package/@zervonexdev/baileys">
+  <img src="https://img.shields.io/npm/v/@zervonexdev/baileys?color=success&logo=npm&style=flat-square" alt="NPM Version" />
 </a>
-<a href="https://www.npmjs.com/package/@zervonexx/baileys">
-  <img src="https://img.shields.io/npm/dt/@zervonexx/baileys?color=blue&logo=npm&style=flat-square" alt="Downloads" />
+<a href="https://www.npmjs.com/package/@zervonexdev/baileys">
+  <img src="https://img.shields.io/npm/dt/@zervonexdev/baileys?color=blue&logo=npm&style=flat-square" alt="Downloads" />
 </a>
 <a href="./SECURITY.md">
   <img src="https://img.shields.io/badge/Security-Disclosure-blue?style=flat-square" alt="Security" />
 </a>
 <a href="https://github.com/zervonex/baileys/blob/main/LICENSE">
-  <img src="https://img.shields.io/npm/l/@zervonexx/baileys?color=yellow&style=flat-square" alt="License" />
+  <img src="https://img.shields.io/npm/l/@zervonexdev/baileys?color=yellow&style=flat-square" alt="License" />
 </a>
 <a href="https://nodejs.org">
-  <img src="https://img.shields.io/node/v/@zervonexx/baileys?style=flat-square" alt="Node Version" />
+  <img src="https://img.shields.io/node/v/@zervonexdev/baileys?style=flat-square" alt="Node Version" />
 </a>
-<a href="https://socket.dev/npm/package/@zervonexx/baileys">
-  <img src="https://socket.dev/api/badge/npm/package/@zervonexx/baileys" alt="Socket Badge" />
+<a href="https://socket.dev/npm/package/@zervonexdev/baileys">
+  <img src="https://socket.dev/api/badge/npm/package/@zervonexdev/baileys" alt="Socket Badge" />
 </a>
 
 <a href="https://www.whatsapp.com/channel/0029VbBK53XBvvslYeZlBe0V">
@@ -118,10 +118,10 @@ const sock = makeWASocket({
 
 ```bash
 # npm
-npm install @zervonexx/baileys
+npm install @zervonexdev/baileys
 
 # yarn
-yarn add @zervonexx/baileys
+yarn add @zervonexdev/baileys
 ```
 
 **Drop-in replacement for `@whiskeysockets/baileys`** — add this to `package.json`:
@@ -129,7 +129,7 @@ yarn add @zervonexx/baileys
 ```json
 {
   "dependencies": {
-    "@zervonexx/baileys": "latest"
+    "@zervonexdev/baileys": "latest"
   }
 }
 ```
@@ -138,10 +138,10 @@ yarn add @zervonexx/baileys
 
 ```javascript
 // ESM (recommended)
-import makeWASocket from '@zervonexx/baileys'
+import makeWASocket from '@zervonexdev/baileys'
 
 // CommonJS
-const { default: makeWASocket } = require('@zervonexx/baileys')
+const { default: makeWASocket } = require('@zervonexdev/baileys')
 ```
 
 </details>
@@ -159,7 +159,7 @@ import makeWASocket, {
   DisconnectReason,
   makeCacheableSignalKeyStore,
   Browsers
-} from '@zervonexx/baileys'
+} from '@zervonexdev/baileys'
 import pino from 'pino'
 
 const connectToWhatsApp = async () => {
@@ -244,7 +244,7 @@ import makeWASocket, {
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
   Browsers
-} from '@zervonexx/baileys'
+} from '@zervonexdev/baileys'
 import pino from 'pino'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth_session')
@@ -287,7 +287,7 @@ import makeWASocket, {
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
   Browsers
-} from '@zervonexx/baileys'
+} from '@zervonexdev/baileys'
 import pino from 'pino'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth_session')
@@ -334,7 +334,7 @@ The `browser` config tells WhatsApp what client you appear to be. This affects h
 | `Browsers.appropriate('Chrome')` | Auto-detects your OS | Uses your actual platform |
 
 ```javascript
-import { Browsers } from '@zervonexx/baileys'
+import { Browsers } from '@zervonexdev/baileys'
 
 const sock = makeWASocket({
   browser: Browsers.ubuntu('Chrome')   // recommended
@@ -407,7 +407,7 @@ const sock = makeWASocket({
 Atomic writes (tmp → rename with fallback), corrupt file self-healing, and automatic old pre-key cleanup. Best for single-instance bots or local development.
 
 ```javascript
-import { useMultiFileAuthState } from '@zervonexx/baileys'
+import { useMultiFileAuthState } from '@zervonexdev/baileys'
 
 const { state, saveCreds, getStats } = await useMultiFileAuthState('auth_session', {
   preKeyRetention:  150, // how many recent prekeys to keep (default: 150)
@@ -437,7 +437,7 @@ await rm('auth_session', { recursive: true, force: true })
 Universal adapter for any database backend via [Keyv](https://www.npmjs.com/package/keyv). Pass a connection string — the matching backend driver is resolved and instantiated automatically, **cached per URL, collection and session**, and released when the session closes — no manual adapter imports needed.
 
 ```javascript
-import { useKeyvAuthState } from '@zervonexx/baileys'
+import { useKeyvAuthState } from '@zervonexdev/baileys'
 
 // Redis
 const { state, saveCreds } = await useKeyvAuthState('bot1', 'redis://localhost:6379')
@@ -512,7 +512,7 @@ await clearSession()
 **Check auth without loading full state:**
 
 ```javascript
-import { hasKeyvAuth } from '@zervonexx/baileys'
+import { hasKeyvAuth } from '@zervonexdev/baileys'
 
 // true if a session exists, false if there is none.
 // Throws if the store is unreadable or the stored creds are corrupt
@@ -1778,7 +1778,7 @@ await sock.sendMessage(jid, {
 // Text, code and table
 await sock.airich()
   .setTitle('zervonex Bot')
-  .setFooter('Powered by @zervonexx/baileys')
+  .setFooter('Powered by @zervonexdev/baileys')
   .addText('*Welcome!*')
   .addCode('javascript', 'console.log("Hello from zervonex")')
   .addTable([
@@ -2095,7 +2095,7 @@ await r.send(jid)
 ```javascript
 await sock.airich()
   .setTitle('zervonex Bot')
-  .setFooter('Powered by @zervonexx/baileys latest')
+  .setFooter('Powered by @zervonexdev/baileys latest')
   .addText('*Welcome to zervonex!*')
   .addDivider()
   .addCode('python', 'print("Hello from zervonex")')
@@ -2808,7 +2808,7 @@ await sock.sendMessage(jid, { pin: { type: 0, time: 0, key: message.key } })
 <summary><strong>Show media download examples</strong></summary>
 
 ```javascript
-import { downloadMediaMessage, getContentType } from '@zervonexx/baileys'
+import { downloadMediaMessage, getContentType } from '@zervonexdev/baileys'
 
 sock.ev.on('messages.upsert', async ({ messages }) => {
   const msg = messages[0]
@@ -3052,7 +3052,7 @@ await sock.notifyPushName(groupJid, [{ jid: '1234567890@s.whatsapp.net', pushNam
 const result = await sock.checkStatusWA('1234567890')
 
 // Or direct import — no socket needed
-import { checkStatusWA } from '@zervonexx/baileys'
+import { checkStatusWA } from '@zervonexdev/baileys'
 const result = await checkStatusWA('1234567890')
 
 // Active number response
@@ -3077,7 +3077,7 @@ const result = await checkStatusWA('1234567890')
 }
 
 // Usage example
-import { checkStatusWA } from '@zervonexx/baileys'
+import { checkStatusWA } from '@zervonexdev/baileys'
 const check = await checkStatusWA('1234567890')
 if (check.isBanned) {
   console.log(`Banned: ${check.banInfo.banType}`)
@@ -3715,7 +3715,7 @@ await sock.sendVideoGridMessage(jid, {
 > [!WARNING] The A2UI catalog (`v0.9`) requires at least one `Image` component in the surface — add a dummy image if your layout has none or components won't render.
 
 ```javascript
-import { A2UI } from '@zervonexx/baileys'
+import { A2UI } from '@zervonexdev/baileys'
 
 // Static helpers
 A2UI.text('id', 'Hello!', { variant: 'h1' })
@@ -3910,7 +3910,7 @@ if (captured) await sock.relayAiRich(targetJid, captured)
 <details>
 <summary><strong>Show all exports</strong></summary>
 
-Everything exported from `@zervonexx/baileys` that you can import directly:
+Everything exported from `@zervonexdev/baileys` that you can import directly:
 
 ```javascript
 import {
@@ -3982,7 +3982,7 @@ import {
 
   // Status checker
   checkStatusWA,
-} from '@zervonexx/baileys'
+} from '@zervonexdev/baileys'
 ```
 
 </details>
@@ -3993,7 +3993,7 @@ import {
 Returns the names of every message type in the proto that matches a condition, so you never hand-write lists of types. When WhatsApp adds a new type and `WAProto` is updated, the result updates with it.
 
 ```javascript
-import { getMessageKeys } from '@zervonexx/baileys'
+import { getMessageKeys } from '@zervonexdev/baileys'
 
 getMessageKeys(predicate)   // → string[]
 ```
@@ -4196,7 +4196,7 @@ try {
 <summary><strong>Poll Decryption</strong></summary>
 
 ```javascript
-import { getAggregateVotesInPollMessage } from '@zervonexx/baileys'
+import { getAggregateVotesInPollMessage } from '@zervonexdev/baileys'
 
 sock.ev.on('messages.update', async (event) => {
   for (const { key, update } of event) {
@@ -4243,6 +4243,6 @@ This project is **not** affiliated with WhatsApp or Meta. Use responsibly:
 
 ⭐ **Star us on GitHub!** ⭐
 
-[GitHub](https://github.com/zervonex/baileys) • [NPM](https://www.npmjs.com/package/@zervonexx/baileys)
+[GitHub](https://github.com/zervonex/baileys) • [NPM](https://www.npmjs.com/package/@zervonexdev/baileys)
 
 </div>

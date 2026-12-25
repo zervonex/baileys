@@ -76,9 +76,8 @@
   "author": "zervonex",
   "main": "lib/index.js",
   "scripts": {
-    "generate:license": "npx license",
-    "prepack": "echo 'Zervonex WhatsApp Library'",
-    "prepare": "echo 'Zervonex WhatsApp Library'",
+    "prepack": "echo 'ZervonexDev WhatsApp Library'",
+    "prepare": "echo 'ZervonexDev WhatsApp Library'",
     "test": "node ./lib/index.js"
   },
   "files": [

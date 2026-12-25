@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-          scope: '@zervonexx'
+          scope: '@zervonexdev'
 
       - run: corepack enable
       - run: yarn install --no-immutable --mode=skip-build

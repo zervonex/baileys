@@ -1,42 +1,66 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "@zervonexx/baileys",
+  "name": "@zervonexdev/baileys",
   "type": "module",
-  "version": "6.0.3",
-  "description": "Unofficial community fork of Baileys: an advanced WhatsApp Web API with interactive messages, buttons, carousels, products, events, payments, polls, albums, sticker packs and more. Not affiliated with WhatsApp or Meta.",
+  "version": "6.0.4",
+  "description": "Advanced WhatsApp Web API built on Baileys — interactive messages, buttons, carousels, products, events, payments, polls, albums, sticker packs and more.",
   "keywords": [
     "baileys",
-    "baileys-fork",
     "baileys-mod",
-    "baileys-advanced",
-    "zervonexx",
+    "baileys-fork",
+    "nexus",
     "zervonex",
+    "zervonexdev",
+    "nexustech",
+    "nexustechpro",
+    "zervo",
+    "zer",
     "zervonex baileys",
+    "Zervonex",
+    "zervone",
+    "zervonexx",
+    "baileys-advanced",
+    "whiskeysockets",
     "whatsapp",
     "whatsapp-api",
     "whatsapp-web",
-    "whatsapp-web-api",
     "whatsapp-bot",
     "whatsapp-automation",
+    "whatsapp-web-api",
+    "whatsapp-client",
     "whatsapp-multidevice",
     "whatsapp-business",
     "whatsapp-interactive",
     "whatsapp-buttons",
     "whatsapp-carousel",
     "whatsapp-sticker",
+    "whatsapp-media",
     "whatsapp-group",
     "whatsapp-newsletter",
     "whatsapp-channel",
+    "whatsapp-status",
     "whatsapp-pairing",
     "wa-api",
     "wa-bot",
+    "wa-web",
+    "automation",
+    "bot",
     "chatbot",
+    "messaging",
     "websocket",
     "multi-device",
+    "multidevice",
     "interactive-messages",
+    "buttons",
+    "carousels",
+    "products",
+    "events",
+    "payments",
     "polls",
+    "albums",
     "sticker-pack",
     "nodejs",
+    "typescript",
     "javascript",
     "esm"
   ],
@@ -49,12 +73,12 @@
     "url": "git+https://github.com/zervonex/baileys.git"
   },
   "license": "MIT",
-  "author": {
-    "name": "zervonex",
-    "url": "https://github.com/zervonex"
-  },
+  "author": "zervonex",
   "main": "lib/index.js",
   "scripts": {
+    "generate:license": "npx license",
+    "prepack": "echo 'Zervonex WhatsApp Library'",
+    "prepare": "echo 'Zervonex WhatsApp Library'",
     "test": "node ./lib/index.js"
   },
   "files": [
@@ -77,7 +101,7 @@
     "@keyv/sqlite": "^6.2.0",
     "@zanixongroup/uploader": "^2.1.5",
     "async-mutex": "^0.5.0",
-    "axios": "^1.22.0",
+    "axios": "^1.20.0",
     "baileys-core": "^0.6.1",
     "cache-manager": "^7.2.9",
     "fflate": "^0.8.2",
@@ -116,7 +140,7 @@
     "image-size": "^2.0.4",
     "sqlite3": "^6.0.1",
     "cacache": "^19.0.1",
-    "axios": "^1.22.0",
+    "axios": "^1.20.0",
     "file-type": "^22.2.0",
     "sharp": "^0.35.5",
     "release-it": {
@@ -133,8 +157,7 @@
     },
     "@jimp/core": {
       "file-type": "^22.2.0"
-    },
-    "domutils": "^4.1.2"
+    }
   },
   "resolutions": {
     "wa-sticker-formatter/sharp": "^0.35.5",
@@ -143,14 +166,13 @@
     "image-size": "^2.0.4",
     "sqlite3": "^6.0.1",
     "cacache": "^19.0.1",
-    "axios": "^1.22.0",
+    "axios": "^1.20.0",
     "file-type": "^22.2.0",
-    "sharp": "^0.35.5",
-    "domutils": "^4.1.2"
+    "sharp": "^0.35.5"
   },
   "packageManager": "yarn@4.9.2",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=20.0.0"
   },
   "exports": {
     ".": {

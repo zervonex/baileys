@@ -91,6 +91,7 @@
     "@audio/decode": "^4.4.0",
     "@cacheable/node-cache": "^3.1.1",
     "@hapi/boom": "^10.0.1",
+    "@keyv/dynamo": "^6.2.0",
     "@keyv/etcd": "^6.2.0",
     "@keyv/memcache": "^6.2.0",
     "@keyv/mongo": "^6.2.0",
@@ -171,7 +172,7 @@
   },
   "packageManager": "yarn@4.9.2",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.19.0"
   },
   "exports": {
     ".": {

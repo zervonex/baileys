@@ -404,22 +404,18 @@ const sock = makeWASocket({
 <details>
 <summary><strong>File-based (default)</strong></summary>
 
-Atomic writes (tmp → rename with fallback), corrupt file self-healing, and automatic old pre-key cleanup. Best for single-instance bots or local development.
+Atomic writes (tmp → rename with fallback) and corrupt file self-healing. Best for single-instance bots or local development.
 
 ```javascript
 import { useMultiFileAuthState } from '@zervonexdev/baileys'
 
-const { state, saveCreds, getStats } = await useMultiFileAuthState('auth_session', {
-  preKeyRetention:  150, // how many recent prekeys to keep (default: 150)
-  cleanupThreshold: 50,  // new prekeys before a cleanup runs (default: 50)
-})
+const { state, saveCreds, getStats } = await useMultiFileAuthState('auth_session')
 
 const sock = makeWASocket({ auth: state })
 sock.ev.on('creds.update', saveCreds)
 
 // Diagnostics — inspect session health
 const stats = await getStats()
-// { totalFiles: 42, preKeyCount: 150, nextPreKeyId: 3200, lastCleanupAt: '2026-07-05T...' }
 ```
 
 To fully log out and delete a session, remove the session folder directly:
@@ -430,104 +426,129 @@ await rm('auth_session', { recursive: true, force: true })
 ```
 
 </details>
-
 <details>
 <summary><strong>Keyv-based (production — MongoDB, Redis, PostgreSQL, SQLite…)</strong></summary>
 
-Universal adapter for any database backend via [Keyv](https://www.npmjs.com/package/keyv). Pass a connection string — the matching backend driver is resolved and instantiated automatically, **cached per URL, collection and session**, and released when the session closes — no manual adapter imports needed.
+Store sessions in your own database through [Keyv](https://www.npmjs.com/package/keyv). Pass a connection string and the matching driver is loaded for you. Requires Node.js 22.19 or newer.
 
 ```javascript
 import { useKeyvAuthState } from '@zervonexdev/baileys'
 
-// Redis
 const { state, saveCreds } = await useKeyvAuthState('bot1', 'redis://localhost:6379')
 
-// PostgreSQL / Supabase / Neon
-const { state, saveCreds } = await useKeyvAuthState('bot1', 'postgresql://user:pass@localhost/db')
-
-// MongoDB
-const { state, saveCreds } = await useKeyvAuthState('bot1', 'mongodb://localhost/baileys')
-
-// MySQL / PlanetScale
-const { state, saveCreds } = await useKeyvAuthState('bot1', 'mysql://user:pass@localhost/db')
-
-// SQLite (local, zero-config)
-const { state, saveCreds } = await useKeyvAuthState('bot1', 'sqlite://auth.db')
-
-// etcd
-const { state, saveCreds } = await useKeyvAuthState('bot1', 'etcd://localhost:2379')
-
-// Memcache
-const { state, saveCreds } = await useKeyvAuthState('bot1', 'memcache://localhost:11211')
-
-// In-memory (testing / ephemeral — data lost on restart)
-const { state, saveCreds } = await useKeyvAuthState('test')
+const sock = makeWASocket({ auth: state })
+sock.ev.on('creds.update', saveCreds)
 ```
 
-> If the stored creds are corrupt (not valid JSON, or missing `noiseKey` / `signedIdentityKey`), `useKeyvAuthState` **throws** instead of creating a fresh session, so a bad record never silently logs the user out.
+### Connection strings
 
-**Sharing a pre-built adapter:**
+| Database | Connection string |
+|---|---|
+| Redis | `redis://localhost:6379` |
+| PostgreSQL / Supabase / Neon | `postgresql://user:pass@localhost/db` |
+| MongoDB | `mongodb://localhost/baileys` |
+| MySQL / PlanetScale | `mysql://user:pass@localhost/db` |
+| SQLite | `sqlite://auth.db` |
+| etcd | `etcd://localhost:2379` |
+| Memcache | `memcache://localhost:11211` |
+| In-memory | leave it out: `useKeyvAuthState('test')` |
 
-```javascript
-import KeyvMongo from '@keyv/mongo'
-import KeyvDynamo from '@keyv/dynamo'
+`rediss://`, `mongodb+srv://`, `postgres://` and `memcached://` also work.
 
-// Share one adapter instance across sessions
-const mongo = new KeyvMongo('mongodb://localhost/baileys')
-const { state: s1 } = await useKeyvAuthState('bot1', mongo)
-const { state: s2 } = await useKeyvAuthState('bot2', mongo)
+These drivers come with the library. Sessions on the same URL and collection share one connection, each in its own namespace.
 
-// DynamoDB (no connection string protocol)
-const dynamo = new KeyvDynamo({ region: 'us-east-1', table: 'baileys_auth' })
-const { state, saveCreds } = await useKeyvAuthState('bot1', dynamo)
-```
+> **Note:** In-memory data is lost on restart. Memcached also drops data when it restarts or runs low on memory, so use either only for sessions you can afford to lose.
 
-- Each session on a **MongoDB connection string** opens its own `MongoClient` (and connection pool). For many sessions, pass one shared `KeyvMongo` instance as above.
-- Pre-built adapters are never mutated or disconnected by the library — you own their lifecycle.
-- If you pass a `Keyv` instance, **only its store is used**. Its own serialization and compression are ignored, and an instance with **encryption** configured is rejected with an error (data would otherwise be saved unencrypted).
-
-**Custom collection/table name:**
+### Close or clear a session
 
 ```javascript
-const { state, saveCreds } = await useKeyvAuthState('bot1', 'mongodb://localhost/baileys', {
-  collectionName: 'baileys_auth',
-})
-```
+const { close, clearSession } = await useKeyvAuthState('bot1', 'redis://localhost:6379')
 
-`collectionName` applies to MongoDB, MySQL, SQLite and PostgreSQL connection strings (default: `zervonex`). It is ignored for Redis, etcd, Memcache and pre-built adapters, which are separated by namespace only.
-
-**Close or clear a session:**
-
-```javascript
-const { state, saveCreds, clearSession, close } = await useKeyvAuthState('bot1', 'redis://localhost:6379')
-
-// Disconnect this session but keep its data
+// Finish pending writes and release the connection, keeping the data
 await close()
 
-// Wipe all keys for this session only — other sessions untouched.
-// Also works after close()
+// Delete this session only. Also works after close()
 await clearSession()
 ```
 
-**Check auth without loading full state:**
+Call `close()` before reopening a session, for example on reconnect. `clearSession()` resolves `false` if the data couldn't be deleted.
+
+To delete a session that isn't running:
+
+```javascript
+import { clearKeyvAuth } from '@zervonexdev/baileys'
+
+await clearKeyvAuth('bot1', 'redis://localhost:6379')
+```
+
+Don't use `clearKeyvAuth` on a running session, as its next save writes data back. Pass the same backend and `collectionName` the session was saved with.
+
+### Check whether a session exists
 
 ```javascript
 import { hasKeyvAuth } from '@zervonexdev/baileys'
 
-// true if a session exists, false if there is none.
-// Throws if the store is unreadable or the stored creds are corrupt
-const valid = await hasKeyvAuth('bot1', backend)
+// true if a session exists, false if there is none
+const exists = await hasKeyvAuth('bot1', 'redis://localhost:6379')
 ```
+
+It throws if the store can't be read or the stored creds are corrupt.
+
+### Corrupt creds
+
+If the stored creds are invalid JSON, or missing `noiseKey` / `signedIdentityKey`, `useKeyvAuthState` **throws** instead of starting a fresh session. To reset such a session, delete it with `clearKeyvAuth` and pair again.
+
+### Errors and limits
+
+- Session IDs can't contain `::` or end with `:`.
+- Database operations time out after 10 seconds.
+- `saveCreds` never rejects. It resolves `false` if the creds weren't saved.
+
+### Custom collection or table name
+
+```javascript
+const { state, saveCreds } = await useKeyvAuthState('bot1', 'mongodb://localhost/baileys', {
+  collectionName: 'zervonex',
+})
+```
+
+This applies to MongoDB, MySQL, SQLite and PostgreSQL connection strings (default: `zervonex`).
+
+### Pre-built adapters
+
+You can pass a Keyv storage adapter instead of a connection string:
+
+```javascript
+import KeyvMongo from '@keyv/mongo'
+
+const mongo = new KeyvMongo('mongodb://localhost/baileys')
+const { state: s1 } = await useKeyvAuthState('bot1', mongo)
+const { state: s2 } = await useKeyvAuthState('bot2', mongo)
+```
+
+DynamoDB has no connection string, so install its adapter and pass an instance:
+
+```javascript
+// npm i @keyv/dynamo
+import KeyvDynamo from '@keyv/dynamo'
+
+const dynamo = new KeyvDynamo({ region: 'us-east-1', tableName: 'baileys_auth' })
+const { state, saveCreds } = await useKeyvAuthState('bot1', dynamo)
+```
+
+- The library never disconnects your adapter. Closing it is up to you.
+- `collectionName` is ignored. Set the collection or table on the adapter itself.
+- If you pass a `Keyv` instance, **only its store is used**. Its serialization and compression are ignored, and one with **encryption** is rejected so data isn't saved unencrypted.
 
 </details>
 
 <details>
 <summary><strong>Per-type routing (advanced)</strong></summary>
 
-Route different key types to different backends — e.g. keep creds on Postgres and prekeys on Redis:
+Send different key types to different backends, for example creds to PostgreSQL and pre-keys to Redis:
 
 ```javascript
-const { state, saveCreds, clearSession } = await useKeyvAuthState('bot1', {
+const backends = {
   'creds':                  'postgresql://user:pass@localhost/db',
   'pre-key':                'redis://localhost:6379',
   'session':                'redis://localhost:6379',
@@ -535,10 +556,12 @@ const { state, saveCreds, clearSession } = await useKeyvAuthState('bot1', {
   'app-state-sync-version': 'mongodb://localhost/baileys',
   'sender-key':             'redis://localhost:6379',
   'sender-key-memory':      'redis://localhost:6379',
-})
+}
+
+const { state, saveCreds, clearSession } = await useKeyvAuthState('bot1', backends)
 ```
 
-If a key type isn't listed in the map, the **first entry's backend** is used as the default.
+Key types not in the map use the **first entry's backend**. Pass the same map to `clearKeyvAuth`.
 
 </details>
 
@@ -550,8 +573,8 @@ If a key type isn't listed in the map, the **first entry's backend** is used as 
 | `state` | ✅ | ✅ |
 | `saveCreds` | ✅ | ✅ |
 | `getStats` | ✅ | ❌ |
-| `clearSession` | ❌ (delete folder instead) | ✅ |
-| `close` | ❌ | ✅ (disconnects this session, keeps its data) |
+| `clearSession` | ❌ (delete the folder instead) | ✅ |
+| `close` | ❌ | ✅ (keeps the data) |
 
 </details>
 

@@ -4095,7 +4095,8 @@ const isDownloadable = type => mediaTypes.includes(type)
 | `call` | `WACallEvent[]` | Incoming/outgoing call |
 | `labels.edit` | `Label` | Label created/updated |
 | `labels.association` | `[{ association, type }]` | Message/chat label assigned/removed |
-| `settings.update` | `{ setting, value }` | Account setting changed |
+| `settings.update` | `{ setting, value, id? }` | Account setting or synced app state changed. Changes without their own event use the protobuf field name as `setting` (e.g. `quickReplyAction`, `outContactAction`) |
+| `app-state.missing-key` | `{ keyIds[] }` | An app state sync key is missing. The library asks your phone for it, so no action is needed |
 
 **`group-participants.update` fields:**
 

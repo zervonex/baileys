@@ -3756,6 +3756,9 @@ await sock.sendVideoGridMessage(jid, {
 > [!WARNING]
 > The A2UI catalog (`v0.9`) requires at least one `Image` component in the surface. Add a dummy image if your layout has none, or components won't render.
 
+> [!NOTE]
+> A2UI images need a URL. If you pass a file or buffer, it is uploaded to a public third-party host (Catbox, Pomf, Quax, Cloudku or Litterbox). Pass your own URL to avoid this.
+
 ```javascript
 import { A2UI } from '@zervonexdev/baileys'
 

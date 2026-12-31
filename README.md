@@ -267,13 +267,13 @@ if (!sock.authState.creds.registered) {
 }
 ```
 
-**Custom pairing code (must be exactly 8 characters):**
+**Custom pairing code (optional, must be exactly 8 characters):**
 
 ```javascript
 const code = await sock.requestPairingCode('1234567890', 'ZERVONEX')
 console.log('Custom code:', code)
 ```
-> **Default pairing code:** If no custom code is passed, the library uses `ZERVONEX` as the default pairing code.
+> **Default pairing code:** If no custom code is passed, the library generates a random 8-character code.
 
 </details>
 
@@ -3015,6 +3015,24 @@ const list = await sock.fetchContactUsernames('1234567890@s.whatsapp.net', '0987
 
 // Get username suggestions from WhatsApp
 const suggestions = await sock.getUsernameRecommendations()
+
+// Look up usernames your socket has already seen
+const lid = await sock.getLIDForUsername('zervonex')
+const name = await sock.getUsernameForLID('123456789@lid')
+
+// Usernames on incoming messages
+sock.ev.on('messages.upsert', ({ messages }) => {
+  for (const { key } of messages) {
+    console.log(key.participantUsername || key.remoteJidUsername)
+  }
+})
+
+// Username changes (null means removed)
+sock.ev.on('contacts.update', updates => {
+  for (const { id, username } of updates) {
+    if (username !== undefined) console.log(id, username)
+  }
+})
 ```
 
 </details>
@@ -3735,7 +3753,8 @@ await sock.sendVideoGridMessage(jid, {
 <details>
 <summary><strong>A2UI Builder</strong></summary>
 
-> [!WARNING] The A2UI catalog (`v0.9`) requires at least one `Image` component in the surface — add a dummy image if your layout has none or components won't render.
+> [!WARNING]
+> The A2UI catalog (`v0.9`) requires at least one `Image` component in the surface. Add a dummy image if your layout has none, or components won't render.
 
 ```javascript
 import { A2UI } from '@zervonexdev/baileys'
@@ -3770,7 +3789,7 @@ A2UI.surface(components, { surfaceId, catalogId, version })
 
 // Fluent instance builder
 await new A2UI(sock)
-  .addColumn('root', ['img', 'title', 'dummy'])
+  .addColumn('root', ['img', 'title', 'div1', 'card1', 'dummy'])
   .addImage('img', 'https://example.com/img.jpg', { variant: 'header', fit: 'cover' })
   .addText('title', 'Hello!', { variant: 'h1' })
   .addDivider('div1')
@@ -3810,6 +3829,34 @@ await sock.sendA2UICommandMenu(jid, {
   footer: 'Powered by zervonex',
   image: 'https://example.com/header.jpg' // optional
 })
+
+// Forms
+await sock.sendMessage(jid, {
+  a2uiForm: {
+    body: 'Quick question',
+    button: 'Answer',
+    components: [
+      { id: 'form', component: 'form', children: ['q'] },
+      { id: 'q', component: 'ChoicePicker', label: 'Pick one', options: [{ id: 'a', title: 'A' }] }
+    ]
+  }
+})
+
+// Form and button replies
+sock.ev.on('messages.upsert', ({ messages }) => {
+  for (const msg of messages) {
+    if (msg.flowReply) console.log(msg.flowReply.answers)
+  }
+})
+
+// A2UI inside an AIRich message
+const r = sock.airich()
+r.addA2UI(A2UI.surface([
+  A2UI.column('root', ['title', 'dummy']),
+  A2UI.text('title', 'Hello!'),
+  A2UI.image('dummy', 'https://example.com/img.jpg', { variant: 'avatar' })
+]))
+await r.send(jid)
 ```
 
 </details>
